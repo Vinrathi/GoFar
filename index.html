@@ -20,7 +20,17 @@ button,input,select{font:inherit;color:inherit}
 button{cursor:pointer;background:none;border:0}
 :focus-visible{outline:2px solid var(--akzent);outline-offset:2px}
 .wrap{max-width:560px;margin:0 auto;padding:0 14px}
-header{padding-top:calc(14px + env(safe-area-inset-top))}
+header{padding-top:4px}
+#leiste{position:sticky;top:0;z-index:30;background:var(--grund);padding-top:env(safe-area-inset-top);border-bottom:1px solid var(--linie)}
+#leiste .wrap{display:grid;grid-template-columns:92px 1fr 92px;align-items:center;height:52px}
+#leisteZurueck{grid-column:1;justify-self:start;width:36px;height:36px;border-radius:99px;background:var(--flaeche);font-size:22px;line-height:1}
+#leisteZurueck[hidden]{display:none}
+#leiste .rechts{grid-column:3;justify-self:end;display:flex;gap:8px;align-items:center;font-weight:700;color:var(--leise);font-variant-numeric:tabular-nums}
+#leiste h1{grid-column:2;grid-row:1;justify-self:center;margin:0;justify-content:center;gap:8px;font-size:19px}
+#leiste h1 img{width:28px;height:28px;border-radius:7px}
+#installieren{display:block;width:100%;margin:0 0 10px;padding:10px;border-radius:12px;border:1px solid var(--akzent);color:var(--akzent);font-weight:600}
+#installieren[hidden]{display:none}
+.dkopf #zurueck,.dkopf button[aria-label^="Zurück"]{display:none}
 h1{font-size:17px;font-weight:700;letter-spacing:-.01em;display:flex;justify-content:space-between;align-items:center;margin:0 4px 10px}
 h1 time{font-weight:600;color:var(--leise);font-variant-numeric:tabular-nums}
 .karte{background:var(--flaeche);border-radius:18px;padding:12px 14px 14px}
@@ -55,6 +65,8 @@ select{background:var(--weich);border:0;border-radius:6px;padding:3px 6px}
 main{padding-top:12px}
 .stoerung{margin:6px 0;padding:8px 10px;border-left:3px solid #ffb347;border-radius:8px;background:rgba(255,179,71,.12);font-size:.85rem;line-height:1.35}
 .warnzeile{margin-top:6px;font-size:.8rem;font-weight:600;color:#ffb347}
+#nachWeg{right:6px;color:var(--leise);font-size:20px}
+.dkopf{top:calc(53px + env(safe-area-inset-top));padding-top:10px}
 .netz{position:fixed;z-index:99;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);padding:8px 18px;border-radius:99px;background:var(--rot);color:#0d0e12;font-weight:700;pointer-events:none}.netz[hidden]{display:none}
 .meldung{padding:20px 6px;color:var(--leise)}.meldung.fehler{color:var(--rot);font-weight:600}
 details.fahrt{background:var(--flaeche);border-radius:18px;margin-bottom:8px}
@@ -274,12 +286,17 @@ button{transition:transform .12s,background-color .2s,color .2s}button:active{tr
 </style>
 </head>
 <body>
+<div id="leiste"><div class="wrap">
+  <button type="button" id="leisteZurueck" aria-label="Zurück" hidden>‹</button>
+  <h1><img src="icon-192.png" alt=""><span id="titel">GoFar</span></h1>
+  <span class="rechts"><time id="uhr"></time><button type="button" id="orteBtn" aria-label="Einstellungen" title="Einstellungen"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></span>
+</div></div>
 <header><div class="wrap">
-  <h1><span id="titel">GoFar</span><span class="rechts"><time id="uhr"></time><button type="button" id="orteBtn" aria-label="Einstellungen" title="Einstellungen"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></span></h1>
   <div class="karte" id="kurzleiste" hidden>
     <button type="button" id="aufklappen" aria-label="Suche ändern"><span><b id="kurzWeg"></b><small id="kurzZeit"></small></span><em>Ändern</em></button>
     <button type="button" class="rund" id="kurzTausch" aria-label="Richtung tauschen und suchen" title="Richtung tauschen">⇅</button>
   </div>
+  <button type="button" id="installieren" hidden>App installieren</button>
   <form id="suche" autocomplete="off">
     <div class="karte zeitblock">
       <div class="seg" role="group" aria-label="Zeit">
@@ -333,7 +350,7 @@ const MITTEL=[["suburban","S"],["subway","U"],["tram","Tram"],["bus","Bus"],["re
 /* ---------- Speicher ---------- */
 const lies=(k,d)=>{try{return JSON.parse(localStorage.getItem("lf_"+k))??d}catch{return d}};
 const merke=(k,v)=>{try{localStorage.setItem("lf_"+k,JSON.stringify(v))}catch{}};
-const VERSION="0.6 (26.12.2026)";   /* bei jeder Änderung hochzählen */
+const VERSION="0.7 (26.12.2026)";   /* bei jeder Änderung hochzählen */
 /* Zuhause und deine Bahnhöfe werden in den Einstellungen angelegt und bleiben auf diesem Gerät. Nie in den Code schreiben. */
 const HEIM={src:"bvg",art:"adresse",name:"",lat:0,lon:0,...lies("heim",{})};
 const BAHNHOEFE=lies("bhf",[]);
@@ -343,10 +360,12 @@ let ORTE=lies("orte",[]);
 const merkeOrte=()=>merke("orte",ORTE);
 const alsZiel=o=>({src:"set",name:o.name,halte:o.halte});
 const verlauf={von:lies("vonH",[]),nach:lies("nachH",lies("ziele",[]))};
-const merkeVerlauf=(k,o)=>{if(!o||o.src==="set"||o.name===HEIM.name||o.name==="Mein Standort")return;verlauf[k]=[o,...verlauf[k].filter(x=>x.name!==o.name)].slice(0,10);merke(k+"H",verlauf[k])};
+/* ältere getrennte Listen einmal zusammenführen */
+{const alle=[...verlauf.nach,...verlauf.von].filter((o,i,l)=>l.findIndex(x=>x.name===o.name)===i).slice(0,10);verlauf.von=[...alle];verlauf.nach=[...alle]}
+const merkeVerlauf=(k,o)=>{if(!o||o.src==="set"||o.name===HEIM.name||o.name==="Mein Standort")return;for(const f of["von","nach"]){verlauf[f]=[o,...verlauf[f].filter(x=>x.name!==o.name)].slice(0,10);merke(f+"H",verlauf[f])}};
 const protokoll=e=>merke("log",[...lies("log",[]),{t:new Date().toISOString(),...e}].slice(-3000));
 const E={tempo:lies("tempo","normal"),puffer:lies("puffer","2"),umweg:lies("umweg",5),
-  rad:{walk:4,min:3,fahrt:15,spar:3,tempo:15,leihen:2,gleis:2,ebike:false,...lies("rad",{})},heimRad:{walk:4,min:1,...lies("heimRad",{})}};
+  rad:{walk:4,min:3,fahrt:15,spar:3,tempo:15,gleis:2,ebike:false,...lies("rad",{})},heimRad:{walk:4,min:1,...lies("heimRad",{})}};
 const st={start:null,nextbike:lies("nextbike",true),q:null,ziel:null,
   mittel:lies("mittel",MITTEL.map(m=>m[0])),modus:"jetzt",halt:null,zugZiel:null,tab:"suche"};
 
@@ -512,8 +531,8 @@ async function suchen(still){
   const radJetzt=st.nextbike&&(jetzt||bald(ref));
   /* Zuhause: deine eigenen Radminuten je Bahnhof */
   const heimRad=!q.start&&radJetzt?radOrt(HEIM):null;
-  if(heimRad){const zu=fussMin(heimRad.m);starts=starts.map(s=>zu+s.mitRad<=s.geh-E.rad.spar&&s.mitRad<=E.rad.fahrt?
-    {...s,geh:zu+s.mitRad,zuFuss:s.geh,radHin:{ort:heimRad,zu,fahrt:s.mitRad,leihen:0,km:meter(heimRad,s)*1.3/1000,von:HEIM,nach:s,total:zu+s.mitRad,stand:rad.stand}}:s)}
+  if(heimRad){const zu=fussMin(heimRad.m);const gz=gleisZeit("suburban");starts=starts.map(s=>zu+s.mitRad+gz<=s.geh-E.rad.spar&&s.mitRad<=E.rad.fahrt?
+    {...s,geh:zu+s.mitRad+gz,zuFuss:s.geh,radHin:{ort:heimRad,zu,fahrt:s.mitRad,gz,km:meter(heimRad,s)*1.3/1000,von:HEIM,nach:s,total:zu+s.mitRad+gz,stand:rad.stand}}:s)}
   else if(q.start&&startOrt&&radJetzt){
     if(!q.bahnhoefe)q.bahnhoefe=await radBahnhoefe(startOrt);
     starts=[...starts,...q.bahnhoefe.filter(h=>h.id!==startOrt.id)];
@@ -967,7 +986,7 @@ function radOrt(p){
   return ortMerker.get(k);
 }
 /* Rad von A nach B: hinlaufen, leihen, fahren (Fahrzeit geschätzt) */
-const gleisZeit=art=>!art?0:["bus","tram","ferry"].includes(art)?Math.min(1,E.rad.gleis):E.rad.gleis;
+const gleisZeit=art=>art?E.rad.gleis:0;
 function radWeg(a,b,vomArt,zumArt){
   if(!a||!b)return null;const o=radOrt(a);if(!o)return null;
   const strecke=meter(o,b),fahrt=radMin(strecke);
@@ -975,14 +994,14 @@ function radWeg(a,b,vomArt,zumArt){
   const ab=abstellOrt(b);if(!ab)return null;
   const danach=ab.m>40?fussMin(ab.m):0;
   const zu=fussMin(o.m);const gv=gleisZeit(vomArt),gz=gleisZeit(zumArt);
-  return{ort:o,zu,fahrt,danach,ab,gv,gz,leihen:E.rad.leihen,km:strecke*1.3/1000,von:a,nach:b,total:gv+zu+E.rad.leihen+fahrt+danach+gz,stand:rad.stand};
+  return{ort:o,zu,fahrt,danach,ab,gv,gz,km:strecke*1.3/1000,von:a,nach:b,total:gv+zu+fahrt+danach+gz,stand:rad.stand};
 }
 const bald=(t,h=45)=>t>=Date.now()-3*60000&&t<=Date.now()+h*60000;
 const radStueck=(r,ab,von,nach)=>({fuss:true,rad:r,ab,an:ab+r.total*60000,von,nach});
 /* Radminuten ab einem deiner Bahnhöfe nach Hause: deine eigenen Werte */
 function mitEigenerZeit(r,name,zielPunkt){
   const b=r&&meter(zielPunkt,HEIM)<60&&BAHNHOEFE.find(b=>b.name===name);
-  return b?{...r,fahrt:b.mitRad,leihen:0,danach:0,gv:0,gz:0,total:r.zu+b.mitRad}:r;
+  return b?{...r,fahrt:b.mitRad,danach:0,gz:0,total:(r.gv||0)+r.zu+b.mitRad}:r;
 }
 /* Varianten einer Fahrt, bei denen das Rad einen Teil ersetzt (Anfang, Umstieg, Ende) */
 function mitRad(f,start,zielPunkt,puffer){
@@ -1208,8 +1227,7 @@ function zeichneOrte(){
       reihe("Max. Fahrzeit mit dem Rad",zahl(E.rad.fahrt,"Maximale Radfahrzeit",1,90,v=>global("fahrt",v)),"min"),
       reihe("Rad erst, wenn so viel schneller",zahl(E.rad.spar,"Mindestersparnis",0,30,v=>global("spar",v)),"min"),
       reihe("Radtempo",zahl(E.rad.tempo,"Radtempo",8,30,v=>global("tempo",v)),"km/h"),
-      reihe("Ausleihen und abstellen",zahl(E.rad.leihen,"Ausleihzeit",0,10,v=>global("leihen",v)),"min"),
-      reihe("Weg zwischen Rad und Gleis",zahl(E.rad.gleis,"Zeit zwischen Rad und Gleis",0,10,v=>global("gleis",v)),"min"),
+      reihe("Umsteigen Rad ↔ Bahn/Bus",zahl(E.rad.gleis,"Zeit zwischen Rad und Gleis",0,10,v=>global("gleis",v)),"min"),
       reihe("E-Räder ⚡︎ mitzählen",wahl([["nein","nein"],["ja","ja"]],E.rad.ebike?"ja":"nein","E-Räder mitzählen",v=>global("ebike",v==="ja")),""),
       el("p",{class:"sub"},"Weniger Umsteigen bei gleicher Ankunft zählt auch.")),
     heimKarte(),
@@ -1231,7 +1249,7 @@ function klappe(zu){
     $("kurzZeit").textContent=q.modus==="jetzt"?"Ab jetzt":(q.modus==="ab"?"Ab ":"An ")+tagText(q.wann)+", "+hhmm(q.wann)}
   $("suche").hidden=zu;$("kurzleiste").hidden=!zu}
 function zeigeTab(t){st.tab=t;const z=t==="zug";$("suche").hidden=z||!!st.zu;$("kurzleiste").hidden=z||!st.zu;$("imzug").hidden=!z;$("ergebnis").hidden=z;$("zugErgebnis").hidden=!z;
-  $("titel").textContent=z?"Im Zug":"GoFar"}
+  }
 
 vorschlagen($("vonIn"),o=>{setzeStart(o);$("vonIn").blur()});
 $("vonIn").addEventListener("focus",e=>{if(st.start!==undefined)e.target.value=""});
@@ -1316,6 +1334,16 @@ async function stelleWiederHer(){
   if(!detail)scrollTo(0,a.y||0);
 }
 stelleWiederHer();
+/* Zurück-Knopf der Kopfleiste: nur zeigen, wenn es etwas zum Zurückgehen gibt */
+{const k=$("leisteZurueck"),offen=()=>!$("detail").hidden||!$("orte").hidden||!$("imzug").hidden,
+  pruefe=()=>{const weg=!(offen()||!$("kurzleiste").hidden);if(k.hidden!==weg)k.hidden=weg};
+  new MutationObserver(pruefe).observe(document.body,{subtree:true,attributes:true,attributeFilter:["hidden","class"]});pruefe();
+  k.onclick=()=>offen()?history.back():$("aufklappen").click()}
+/* Installieren direkt aus der App, sobald Chrome es anbietet */
+let angebot=null;
+addEventListener("beforeinstallprompt",e=>{e.preventDefault();angebot=e;$("installieren").hidden=false});
+addEventListener("appinstalled",()=>{$("installieren").hidden=true});
+$("installieren").onclick=async()=>{if(!angebot)return;angebot.prompt();await angebot.userChoice;angebot=null;$("installieren").hidden=true};
 /* Netz-Hinweis und Bitte an den Browser, die eigenen Daten nicht zu löschen */
 const netzHinweis=el("div",{class:"netz",role:"status"},"Kein Netz");document.body.append(netzHinweis);
 const netz=()=>{netzHinweis.hidden=navigator.onLine};addEventListener("online",netz);addEventListener("offline",netz);netz();
