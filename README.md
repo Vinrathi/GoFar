@@ -1,2 +1,20 @@
 # GoFar
-Personal journey planner – faster routes, tighter transfers, next-bike included.
+
+Eigene Fahrplanauskunft fürs Handy (Berlin/Brandenburg, deutschlandweit über Ersatzquelle). Eine Web-App ohne Build-Schritt.
+
+| Datei | Zweck |
+|---|---|
+| `index.html` | die komplette App |
+| `manifest.webmanifest`, `icon-*.png` | Installation als App-Icon |
+| `sw.js` | App startet auch ohne Netz, Updates kommen sofort |
+
+**Datenquellen:** BVG/VBB über `v6.bvg.transport.rest`, Ersatz und Deutschland über `api.transitous.org`, Räder über Nextbike GBFS, Karten von OpenFreeMap (© OpenStreetMap-Mitwirkende).
+
+**Regel:** Keine Adressen, eigenen Orte oder Exportdateien ins Repo. Sie liegen nur auf dem Gerät (Einstellungen → Importieren/Exportieren).
+
+## Funktionen
+Mehrere Startbahnhöfe gleichzeitig, Nextbike in der Route, „Ich sitze in diesem Zug“, Fahrtverlauf mit Karte, eigene Orte, Früher/Später.
+
+## Offen
+- [ ] GitHub Pages einschalten
+- [ ] Test am echten Android-Gerät
