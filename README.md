@@ -8,7 +8,7 @@ Eigene Fahrplanauskunft fürs Handy (Berlin/Brandenburg, deutschlandweit über E
 | `manifest.webmanifest`, `icon-*.png` | Installation als App-Icon |
 | `sw.js` | App startet auch ohne Netz, Updates kommen sofort |
 
-**Datenquellen:** BVG/VBB über `v6.bvg.transport.rest`, Ersatz und Deutschland über `api.transitous.org`, Räder über Nextbike GBFS, Karten von OpenFreeMap (© OpenStreetMap-Mitwirkende).
+**Datenquellen:** BVG/VBB über `v6.bvg.transport.rest`, Ersatz und Deutschland über `api.transitous.org`, Räder über Nextbike GBFS, Karten von OpenFreeMap © OpenMapTiles, Daten © OpenStreetMap.
 
 **Regel:** Keine Adressen, eigenen Orte oder Exportdateien ins Repo. Sie liegen nur auf dem Gerät (Einstellungen → Importieren/Exportieren).
 

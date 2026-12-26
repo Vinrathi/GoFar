@@ -350,7 +350,7 @@ const MITTEL=[["suburban","S"],["subway","U"],["tram","Tram"],["bus","Bus"],["re
 /* ---------- Speicher ---------- */
 const lies=(k,d)=>{try{return JSON.parse(localStorage.getItem("lf_"+k))??d}catch{return d}};
 const merke=(k,v)=>{try{localStorage.setItem("lf_"+k,JSON.stringify(v))}catch{}};
-const VERSION="0.7 (26.12.2026)";   /* bei jeder Änderung hochzählen */
+const VERSION="0.8 (26.12.2026)";   /* bei jeder Änderung hochzählen */
 /* Zuhause und deine Bahnhöfe werden in den Einstellungen angelegt und bleiben auf diesem Gerät. Nie in den Code schreiben. */
 const HEIM={src:"bvg",art:"adresse",name:"",lat:0,lon:0,...lies("heim",{})};
 const BAHNHOEFE=lies("bhf",[]);
@@ -601,7 +601,7 @@ async function suchen(still){
     blaettern("▲ Früher",()=>{q.frueh++;const t=Math.min(...liste.map(f=>rand(f,0)));q.extra.push(t-15*M,t-30*M)}),
     ...liste.map(f=>karte(f,f===beste,daneben(f),laengste)),
     blaettern("▼ Später",()=>{q.spaet++;q.extra.push(Math.max(...liste.map(f=>rand(f,0)))+(an?20:1)*M)}),
-    el("p",{class:"sub",style:"margin:6px"},(fehl?fehl+" Abfrage(n) fehlgeschlagen. ":"")+"Stand "+hhmm(Date.now())+". Daten: "+(liste.some(f=>f.legs.some(l=>l.src==="tr"))?"Transitous (transitous.org/sources), © OpenStreetMap-Mitwirkende":"BVG/VBB über transport.rest")+(st.nextbike?", Nextbike. Radzeiten geschätzt.":"")));
+    el("p",{class:"sub",style:"margin:6px"},(fehl?fehl+" Abfrage(n) fehlgeschlagen. ":"")+"Stand "+hhmm(Date.now())+". Daten: "+(liste.some(f=>f.legs.some(l=>l.src==="tr"))?"Transitous, © OpenStreetMap-Mitwirkende":"BVG/VBB über transport.rest")+(st.nextbike?", Nextbike. Radzeiten geschätzt. ":". "),el("a",{href:"https://transitous.org/sources/",target:"_blank",rel:"noopener",style:"color:inherit"},"Quellen")));
   einblenden(box,alt);ticke();
 }
 const heute=t=>new Date(t).toDateString()===new Date().toDateString();
@@ -622,17 +622,18 @@ function karte(f,beste,daneben,laengste){
   const ziel=!erste?(f.legs.some(l=>l.rad)?["zum ","Rad"]:["","zu Fuß"]):
     !fest||anderswo?["zu ",knapp({name:erste.von})]:radZuerst?["zum ","Rad"]:null;
   const direkt=fest&&!ziel;
+  const fern=Math.abs(f.los-Date.now())>3*3600000;   /* so weit weg zählt niemand Minuten */
   const streifen=el("div",{class:"streifen",style:`width:${Math.round((f.an-f.los)/laengste*100)}%`});
   const teil=(cls,dauer,text,stil="")=>streifen.append(el("div",{class:"teil "+cls,style:`flex-grow:${Math.max(min(dauer),1)};${stil}`},text));
   if(!f.sitzt&&!radZuerst&&erste&&f.legs[0].ab-f.los>=60000)teil("fuss",f.legs[0].ab-f.los,"");
   f.legs.forEach(l=>{if(l.rad){teil("fuss",(l.rad.zu+(l.rad.gv||0))*60000,"");teil("velo",l.rad.fahrt*60000,"Rad");if(l.rad.danach+(l.rad.gz||0))teil("fuss",(l.rad.danach+(l.rad.gz||0))*60000,"")}
     else if(!l.fuss)teil("",l.an-(l.sitzt?Math.max(l.ab,f.los):l.ab),l.linie,faerbe(l.linie,l.art));else if(min(l.an-l.ab)>0)teil("fuss",l.an-l.ab,"")});
   const hinweis=daneben&&q.modus==="an"?" · kommt zu spät":daneben&&!jetzt?" · vor deiner Zeit":"";
-  return el("details",{class:"fahrt"+(beste?" beste":"")+(daneben?" verpasst":""),"data-k":k,"data-jetzt":jetzt?f.los:null},
+  return el("details",{class:"fahrt"+(beste?" beste":"")+(daneben&&jetzt?" verpasst":""),"data-k":k,"data-jetzt":jetzt?f.los:null},
     el("summary",{onclick:e=>{e.preventDefault();oeffne(f)}},
       ...f.sitzt?[el("div",{class:"zl gross2"},el("div",{class:"links"},el("span",{"data-raus":erste.an},...rausTeile(erste.an)),klein(" in "),knapp({name:erste.nach})),el("div",{},dauer(min(f.an-f.los)))),
         el("div",{class:"zl klein"},el("div",{},"um "+hhmm(erste.an),erste.live?abw(erste.an,erste.anPlan):null),el("div",{},"an "+hhmm(f.an),z.at(-1).live?abw(z.at(-1).an,z.at(-1).anPlan):null))]
-      :[el("div",{class:"zl gross2"},el("div",{class:"links"},el("span",{"data-los":f.los,"data-direkt":direkt?1:null},...losTeile(f.los,direkt)),...(ziel?[klein(" "+ziel[0]),ziel[1]]:[])),el("div",{},dauer(min(f.an-f.los)))),
+      :[el("div",{class:"zl gross2"},el("div",{class:"links"},...fern?(ziel?[klein(ziel[0]==="zu "?"ab ":ziel[0]),ziel[1]]:[]):[el("span",{"data-los":f.los,"data-direkt":direkt?1:null},...losTeile(f.los,direkt)),...(ziel?[klein(" "+ziel[0]),ziel[1]]:[])]),el("div",{},dauer(min(f.an-f.los)))),
       el("div",{class:"zl klein"},el("div",{},(Math.abs(f.los-Date.now())<432e5?"um "+hhmm(f.los):tagText(f.los)+", "+hhmm(f.los)),erste?.live?abw(erste.ab,erste.abPlan):null,hinweis),el("div",{},"an "+hhmm(f.an),z.at(-1)?.live?abw(z.at(-1).an,z.at(-1).anPlan):null))],
       streifen,
       ...[z.some(listenStoerung)?"⚠︎ Störung: "+[...new Set(z.filter(listenStoerung).map(l=>l.linie))].join(", "):null,
@@ -883,7 +884,7 @@ function minikarte(von,o,nr){
       punktRad(o,lage(o),true),
       el("span",{class:"marke heim",style:lage(von)},meter(von,HEIM)<60?"Zuhause":"Hier los"),
       el("div",{class:"zoom"},el("button",{type:"button","aria-label":"Reinzoomen",onclick:()=>zoom(1/1.4)},"+"),el("button",{type:"button","aria-label":"Rauszoomen",onclick:()=>zoom(1.4)},"−")),
-      el("span",{class:"quelle"},"© OpenStreetMap-Mitwirkende, OpenFreeMap"));
+      el("span",{class:"quelle"},"OpenFreeMap © OpenMapTiles, Daten © OpenStreetMap"));
   };
   karten.push(zeichne);return plan;
 }
