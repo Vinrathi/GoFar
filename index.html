@@ -53,6 +53,7 @@ select{background:var(--weich);border:0;border-radius:6px;padding:3px 6px}
 .vorschlaege button{display:block;width:100%;text-align:left;padding:10px 12px;border-bottom:1px solid var(--linie)}
 .vorschlaege small{display:block;color:var(--leise)}
 main{padding-top:12px}
+.netz{position:fixed;z-index:99;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);padding:8px 18px;border-radius:99px;background:var(--rot);color:#0d0e12;font-weight:700;pointer-events:none}.netz[hidden]{display:none}
 .meldung{padding:20px 6px;color:var(--leise)}.meldung.fehler{color:var(--rot);font-weight:600}
 details.fahrt{background:var(--flaeche);border-radius:18px;margin-bottom:8px}
 details.fahrt.beste{box-shadow:inset 0 0 0 1.5px var(--akzent)}
@@ -330,6 +331,7 @@ const MITTEL=[["suburban","S"],["subway","U"],["tram","Tram"],["bus","Bus"],["re
 /* ---------- Speicher ---------- */
 const lies=(k,d)=>{try{return JSON.parse(localStorage.getItem("lf_"+k))??d}catch{return d}};
 const merke=(k,v)=>{try{localStorage.setItem("lf_"+k,JSON.stringify(v))}catch{}};
+const VERSION="0.2 (26.12.2026)";   /* bei jeder Änderung hochzählen */
 /* Zuhause und deine Bahnhöfe werden in den Einstellungen angelegt und bleiben auf diesem Gerät. Nie in den Code schreiben. */
 const HEIM={src:"bvg",art:"adresse",name:"",lat:0,lon:0,...lies("heim",{})};
 const BAHNHOEFE=lies("bhf",[]);
@@ -482,6 +484,7 @@ let suchNr=0;
 /* gesucht wird nur, was beim Tippen auf "Verbindungen suchen" eingestellt war (st.q) */
 async function suchen(still){
   const q=st.q;if(!q)return;
+  if(!navigator.onLine){if(!still)$("ergebnis").replaceChildren(el("p",{class:"meldung fehler"},"Kein Netz. Sobald du wieder online bist, such noch einmal."));return}
   const nr=++suchNr,box=$("ergebnis");
   const meld=t=>box.replaceChildren(el("p",{class:"meldung fehler"},t));
   if(!still)box.replaceChildren(el("p",{class:"meldung"},...punkte("Suche läuft")));
@@ -676,7 +679,7 @@ async function rate(still){
     liste=liste.filter(b=>!liste.some(x=>x!==b&&n(x)<n(b)&&x.an-b.an<X));
     liste.sort((x,y)=>x.an-y.an||n(x)-n(y));
     liste=liste.filter(f=>f.an<=liste[0].an+30*M).slice(0,5);
-    if(!liste.length)return still?null:zMeld(fehler?"Die Datenquelle antwortet gerade nicht. Versuch es in einer Minute noch einmal.":"Von den nächsten Halten dieses Zugs finde ich keinen Weg zum Ziel.",true);
+    if(!liste.length)return still?null:zMeld(!navigator.onLine?"Kein Netz. Sobald du wieder online bist, such noch einmal.":fehler?"Die Datenquelle antwortet gerade nicht. Versuch es in einer Minute noch einmal.":"Von den nächsten Halten dieses Zugs finde ich keinen Weg zum Ziel.",true);
     const laengste=Math.max(...liste.map(f=>f.an-f.los));
     zBox().replaceChildren(...liste.map((f,j)=>karte(f,!j,false,laengste)),
       el("button",{class:"blaettern",type:"button",onclick:()=>rate()},"Neu suchen"),
@@ -1179,7 +1182,8 @@ function zeichneOrte(){
       el("button",{type:"button",class:"kl",onclick:()=>{
         const d={stand:new Date().toISOString(),heim:HEIM.name?HEIM:null,bhf:BAHNHOEFE,orte:ORTE,vonH:verlauf.von,nachH:verlauf.nach,log:lies("log",[]),rad:E.rad,heimRad:E.heimRad,tempo:E.tempo,puffer:E.puffer,mittel:st.mittel,umweg:E.umweg};
         const a=el("a",{href:URL.createObjectURL(new Blob([JSON.stringify(d,null,1)],{type:"application/json"})),download:"gofar-daten.json"});document.body.append(a);a.click();a.remove()}},"Exportieren"),
-      " ",el("button",{type:"button",class:"kl",onclick:()=>datei.click()},"Importieren"),datei));
+      " ",el("button",{type:"button",class:"kl",onclick:()=>datei.click()},"Importieren"),datei),
+    el("p",{class:"sub",style:"text-align:center;margin:14px"},"GoFar Version "+VERSION));
 }
 
 function setzeModus(m){st.modus=m;document.querySelectorAll("[data-modus]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.modus===m));
@@ -1269,6 +1273,10 @@ async function stelleWiederHer(){
   if(!detail)scrollTo(0,a.y||0);
 }
 stelleWiederHer();
+/* Netz-Hinweis und Bitte an den Browser, die eigenen Daten nicht zu löschen */
+const netzHinweis=el("div",{class:"netz",role:"status"},"Kein Netz");document.body.append(netzHinweis);
+const netz=()=>{netzHinweis.hidden=navigator.onLine};addEventListener("online",netz);addEventListener("offline",netz);netz();
+navigator.storage?.persist?.().catch(()=>{});
 if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js").catch(()=>{});
 setInterval(()=>{if(!document.hidden&&st.nextbike)ladeRaeder()},60000);
 </script>
