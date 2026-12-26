@@ -54,6 +54,7 @@ select{background:var(--weich);border:0;border-radius:6px;padding:3px 6px}
 .vorschlaege small{display:block;color:var(--leise)}
 main{padding-top:12px}
 .stoerung{margin:6px 0;padding:8px 10px;border-left:3px solid #ffb347;border-radius:8px;background:rgba(255,179,71,.12);font-size:.85rem;line-height:1.35}
+.warnzeile{margin-top:6px;font-size:.8rem;font-weight:600;color:#ffb347}
 .netz{position:fixed;z-index:99;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);padding:8px 18px;border-radius:99px;background:var(--rot);color:#0d0e12;font-weight:700;pointer-events:none}.netz[hidden]{display:none}
 .meldung{padding:20px 6px;color:var(--leise)}.meldung.fehler{color:var(--rot);font-weight:600}
 details.fahrt{background:var(--flaeche);border-radius:18px;margin-bottom:8px}
@@ -332,7 +333,7 @@ const MITTEL=[["suburban","S"],["subway","U"],["tram","Tram"],["bus","Bus"],["re
 /* ---------- Speicher ---------- */
 const lies=(k,d)=>{try{return JSON.parse(localStorage.getItem("lf_"+k))??d}catch{return d}};
 const merke=(k,v)=>{try{localStorage.setItem("lf_"+k,JSON.stringify(v))}catch{}};
-const VERSION="0.4 (26.12.2026)";   /* bei jeder Änderung hochzählen */
+const VERSION="0.5 (26.12.2026)";   /* bei jeder Änderung hochzählen */
 /* Zuhause und deine Bahnhöfe werden in den Einstellungen angelegt und bleiben auf diesem Gerät. Nie in den Code schreiben. */
 const HEIM={src:"bvg",art:"adresse",name:"",lat:0,lon:0,...lies("heim",{})};
 const BAHNHOEFE=lies("bhf",[]);
@@ -386,14 +387,24 @@ function ausBVG(l){
 }
 async function orte(text){
   const q=encodeURIComponent(text);
-  const [a,b]=await Promise.allSettled([json(`${BVG}/locations?query=${q}&results=8`,8000),json(`${TR}/v1/geocode?text=${q}&language=de`,8000)]);
+  /* eigene Haltestellen-Suche: "S Friedrichstraße" heißt bei der BVG "S+U Friedrichstr." */
+  const nurHalt=encodeURIComponent(text.replace(/^(s\+u|s|u)[ -]+/i,"").replace(/stra(ß|ss)e/gi,"str"));
+  const [a,b,h]=await Promise.allSettled([json(`${BVG}/locations?query=${q}&results=8`,8000),json(`${TR}/v1/geocode?text=${q}&language=de`,8000),json(`${BVG}/locations?query=${nurHalt}&results=5&addresses=false&poi=false`,8000)]);
   const bvg=a.status==="fulfilled"?a.value.map(ausBVG).filter(o=>o.lat&&(o.art!=="stop"||inVBB(o))):[];
   const tr=b.status==="fulfilled"?b.value.filter(x=>x.country==="DE"&&!(bvg.length&&x.areas?.some(r=>/^(Berlin|Brandenburg)$/.test(r.name))))
-    .map(x=>({src:"tr",art:x.type==="STOP"?"stop":"adresse",id:x.id,name:x.name,lat:x.lat,lon:x.lon,gebiet:(x.areas?.find(r=>r.default)||{}).name})):[];
+    .map(x=>({src:"tr",art:x.type==="STOP"?"stop":"adresse",laden:x.type==="PLACE",id:x.id,name:x.name,lat:x.lat,lon:x.lon,gebiet:(x.areas?.find(r=>r.default)||{}).name})):[];
   if(a.status==="rejected"&&b.status==="rejected")throw new Error("keine Datenquelle");
   const erster=a.status==="fulfilled"&&a.value[0]?ausBVG(a.value[0]):null;
   const fern=erster&&erster.art==="stop"&&!inVBB(erster);        /* Ziel liegt außerhalb Berlin/Brandenburg */
-  return fern?[...tr.slice(0,6),...bvg.slice(0,4)]:[...bvg.slice(0,6),...tr.slice(0,6)];
+  const rang=o=>o.art==="stop"?0:o.art==="poi"||o.laden?2:1;
+  /* Haltestellen nur, wenn alle getippten Wörter im Namen stecken, sonst verdrängen sie die Adresse */
+  const norm=t=>String(t).toLowerCase().replace(/stra(ß|ss)e/g,"str").replace(/hauptbahnhof/g,"hbf"),worte=norm(text).replace(/^(s\+u|s|u)[ -]+/,"").split(/[^a-zäöüß0-9]+/).filter(Boolean);
+  const passt=o=>worte.every(w=>norm(o.name).includes(w));
+  const halt=(h.status==="fulfilled"?h.value.map(ausBVG).filter(o=>o.lat&&o.art==="stop"&&inVBB(o)&&passt(o)):[]);
+  const gesehen=new Set(),alle=(fern?[...tr,...halt,...bvg]:[...halt,...bvg,...tr]).filter(o=>{const k=o.src+o.id+o.name;return !gesehen.has(k)&&gesehen.add(k)});
+  const gruppe=r=>alle.filter(o=>rang(o)===r);
+  const oben=gruppe(0).filter(o=>fern||o.src==="bvg"&&passt(o)).slice(0,4),adr=gruppe(1).slice(0,4),orte_=gruppe(2).slice(0,3);
+  return [...oben,...adr,...orte_,...gruppe(0).filter(o=>!oben.includes(o)).slice(0,3)];
 }
 function vorschlagen(input,waehle){
   let timer,nr=0,box;
@@ -402,7 +413,7 @@ function vorschlagen(input,waehle){
     timer=setTimeout(async()=>{let liste;try{liste=await orte(text)}catch{liste=null}
       if(meine!==nr)return;zu();
       box=el("div",{class:"vorschlaege"},...(liste?.length?liste.map(o=>el("button",{type:"button",onclick:()=>{zu();nr++;waehle(o)}},kurz(o.name),
-        el("small",{},o.art==="stop"?"Haltestelle":"Adresse/Ort",o.gebiet?", "+o.gebiet:""))):[el("button",{type:"button"},liste?"Nichts gefunden. Schreib den Ort dazu.":"Suche gerade nicht erreichbar.")]));
+        el("small",{},o.art==="stop"?"Haltestelle":o.art==="poi"||o.laden?"Ort":"Adresse",o.gebiet?", "+o.gebiet:""))):[el("button",{type:"button"},liste?"Nichts gefunden. Schreib den Ort dazu.":"Suche gerade nicht erreichbar.")]));
       input.parentElement.append(box)},300)});
   input.addEventListener("keydown",e=>{if(e.key==="Escape")zu();if(e.key==="Enter"&&box){e.preventDefault();box.querySelector("button")?.click()}});
   document.addEventListener("click",e=>{if(!input.parentElement.contains(e.target))zu()});
@@ -418,7 +429,7 @@ const bvgPos=o=>o?.location?{lat:o.location.latitude,lon:o.location.longitude}:o
 const bvgHalte=l=>(l.stopovers||[]).slice(1,-1).filter(h=>!h.cancelled&&(h.arrival||h.plannedArrival)).map(h=>({name:h.stop.name,pos:bvgPos(h.stop),an:Date.parse(h.arrival||h.plannedArrival),anPlan:Date.parse(h.plannedArrival||h.arrival)}));
 function bvgFahrt(j){
   return {legs:j.legs.map(l=>({
-    fuss:!!l.walking||!l.line,art:l.line?.product,linie:l.line?.name,richtung:l.direction,tripId:l.tripId,
+    warn:warnungen([...(l.remarks||[]),...(l.stopovers||[]).flatMap(h=>h.remarks||[])]),fuss:!!l.walking||!l.line,art:l.line?.product,linie:l.line?.name,richtung:l.direction,tripId:l.tripId,
     von:l.origin.name||l.origin.address,halte:bvgHalte(l),vonPos:bvgPos(l.origin),nachPos:bvgPos(l.destination),nach:l.destination.name||l.destination.address,
     ab:Date.parse(l.departure||l.plannedDeparture),an:Date.parse(l.arrival||l.plannedArrival),
     abPlan:Date.parse(l.plannedDeparture||l.departure),anPlan:Date.parse(l.plannedArrival||l.arrival),gleisAb:l.departurePlatform,gleisAn:l.arrivalPlatform,
@@ -432,7 +443,7 @@ function trFahrt(it,von,nach){
     fuss:l.mode==="WALK",art:TRART[l.mode]||"express",linie:(l.displayName||l.routeShortName||"").replace(/\s*\(\d+\)$/,""),richtung:l.headsign,tripId:l.tripId,
     halte:(l.intermediateStops||[]).filter(h=>!h.cancelled&&h.arrival).map(h=>({name:h.name,pos:{lat:h.lat,lon:h.lon},an:Date.parse(h.arrival),anPlan:Date.parse(h.scheduledArrival||h.arrival)})),vonPos:{lat:l.from.lat,lon:l.from.lon},nachPos:{lat:l.to.lat,lon:l.to.lon},von:trName(l.from.name)||von.name,nach:trName(l.to.name)||nach.name,
     ab:Date.parse(l.startTime),an:Date.parse(l.endTime),abPlan:Date.parse(l.scheduledStartTime||l.startTime),anPlan:Date.parse(l.scheduledEndTime||l.endTime),
-    gleisAb:l.from.track,gleisAn:l.to.track,faellt:!!l.cancelled,src:"tr",live:!!l.realTime,meter:l.distance}))};
+    gleisAb:l.from.track,gleisAn:l.to.track,faellt:!!l.cancelled,warn:meldungsTexte(l.alerts),src:"tr",live:!!l.realTime,meter:l.distance}))};
 }
 const trOrt=o=>o.src==="tr"&&o.art==="stop"?o.id:o.lat+","+o.lon;
 
@@ -452,7 +463,7 @@ async function route(von,nach,zeit,an,anzahl=4){
 async function routeRoh(von,nach,zeit,an,anzahl){
   const tempo=E.tempo;
   const ueberBVG=async()=>{
-    const p=new URLSearchParams({results:anzahl,remarks:"false",stopovers:"true",walkingSpeed:tempo});
+    const p=new URLSearchParams({results:anzahl,remarks:"true",language:"de",stopovers:"true",walkingSpeed:tempo});
     bvgOrt("from",von.src==="bvg"?von:{...von,art:"adresse"},p);bvgOrt("to",nach.src==="bvg"?nach:{...nach,art:"adresse"},p);
     p.set(an?"arrival":"departure",iso(zeit));
     for(const[k] of MITTEL)p.set(k,st.mittel.includes(k));
@@ -473,12 +484,16 @@ async function routeRoh(von,nach,zeit,an,anzahl){
 function umstiege(f){
   const u=[];let vorher=null,fuss=0;
   f.legs.forEach((l,i)=>{if(l.fuss){fuss+=l.an-l.ab;return}
-    if(vorher)u.push({vor:i,luft:min(l.ab-vorher.an),fuss:min(fuss),gleich:vorher.gleisAn&&vorher.gleisAn===l.gleisAb&&vorher.nach===l.von});
+    if(vorher)u.push({vor:i,spaet:vorher.an-vorher.anPlan>=60000,luft:min(l.ab-vorher.an),fuss:min(fuss),gleich:vorher.gleisAn&&vorher.gleisAn===l.gleisAb&&vorher.nach===l.von});
     vorher=l;fuss=0});
   return u;
 }
 const fahrten=f=>f.legs.filter(l=>!l.fuss);
 const machbar=(f,puffer)=>!f.legs.some(l=>l.faellt)&&umstiege(f).every(u=>u.gleich?u.luft>=0:u.luft>=Math.max(puffer,u.fuss));
+
+/* Anschlüsse, die laut aktuellen Zeiten nicht (oder wegen Verspätung nur ohne jede Reserve) klappen */
+const wackelt=(f,puffer)=>umstiege(f).filter(u=>{const rest=u.gleich?u.luft:u.luft-Math.max(puffer,u.fuss);return rest<0||rest<1&&u.spaet}).map(u=>u.vor);
+const ANSCHLUSS="⚠︎ Anschluss ggf. nicht erreichbar";
 
 /* ---------- Suche ---------- */
 let suchNr=0;
@@ -600,7 +615,9 @@ function karte(f,beste,daneben,laengste){
         el("div",{class:"zl klein"},el("div",{},"um "+hhmm(erste.an),erste.live?abw(erste.an,erste.anPlan):null),el("div",{},"an "+hhmm(f.an),z.at(-1).live?abw(z.at(-1).an,z.at(-1).anPlan):null))]
       :[el("div",{class:"zl gross2"},el("div",{class:"links"},el("span",{"data-los":f.los,"data-direkt":direkt?1:null},...losTeile(f.los,direkt)),...(ziel?[klein(" "+ziel[0]),ziel[1]]:[])),el("div",{},dauer(min(f.an-f.los)))),
       el("div",{class:"zl klein"},el("div",{},(Math.abs(f.los-Date.now())<432e5?"um "+hhmm(f.los):tagText(f.los)+", "+hhmm(f.los)),erste?.live?abw(erste.ab,erste.abPlan):null,hinweis),el("div",{},"an "+hhmm(f.an),z.at(-1)?.live?abw(z.at(-1).an,z.at(-1).anPlan):null))],
-      streifen));
+      streifen,
+      ...[z.some(l=>meldungen(null,l).length)?"⚠︎ Störung: "+[...new Set(z.filter(l=>meldungen(null,l).length).map(l=>l.linie))].join(", "):null,
+        wackelt(f,+E.puffer).length?ANSCHLUSS:null].filter(Boolean).map(t=>el("div",{class:"warnzeile"},t))));
 }
 
 /* ---------- Ich sitze im Zug ---------- */
@@ -628,7 +645,7 @@ const klartext=t=>String(t||"").replace(/<[^>]*>/g," ").replace(/&nbsp;/g," ").r
 const warnungen=r=>(r||[]).filter(x=>x.type==="warning"||x.type==="status"&&x.code==="cancelled").map(x=>({text:klartext(x.text||x.summary),von:Date.parse(x.validFrom)||0,bis:Date.parse(x.validUntil)||0,produkte:x.products}));
 const meldungsTexte=a=>(a||[]).map(x=>({text:klartext([x.headerText,x.descriptionText].filter((t,i,l)=>t&&l.indexOf(t)===i).join(": "))}));
 function meldungen(zug,l){
-  if(!zug?.alle)return[];
+  if(!zug?.alle)zug={alle:Object.assign([],{warn:l.warn}),a:0,z:-1};
   const produkt=/^S\d/.test(l.linie)?"suburban":/^U\d/.test(l.linie)?"subway":null;
   const alle=[...(zug.alle.warn||[]),...zug.alle.slice(zug.a,zug.z+1).flatMap(h=>h.warn||[])];
   return [...new Set(alle.filter(w=>w.text&&!(w.von&&w.von>l.an)&&!(w.bis&&w.bis<l.ab)&&!(produkt&&w.produkte&&!w.produkte[produkt])).map(w=>w.text))];
@@ -790,6 +807,7 @@ function zeichneDetail(){
       info(l.live?"":"Nur Fahrplanzeit, keine Echtzeit. ",position||""),
       zug?.fehlt?el("div",{class:"wo warn"},"Halt nicht im Zuglauf gefunden. Prüf, ob er ausfällt."):null,
       zug?.fehler?info("Halte gerade nicht abrufbar."):null,
+      wackelt(f,+E.puffer).includes(li)?el("div",{class:"stoerung",role:"note"},ANSCHLUSS):null,
       ...meldungen(zug,l).map(t=>el("div",{class:"stoerung",role:"note"},"⚠︎ "+t)),
       n>0?el("button",{type:"button",class:"halteknopf","aria-expanded":String(offen),onclick:()=>{offen?detail.offen.delete(i):detail.offen.add(i);detail.auf=offen?null:i;zeichneDetail();detail.auf=null}},
         `${offen?"▾":"▸"} ${n} Halt${n>1?"e":""} · ${dauer(min(l.an-l.ab))}`):info(dauer(min(l.an-l.ab))),
@@ -862,7 +880,7 @@ setInterval(setzeJetzt,5000);
 setInterval(()=>{if(detail&&!document.hidden)ladeZüge()},30000);
 
 /* ---------- Standort ---------- */
-const standort=()=>new Promise((ok,nein)=>navigator.geolocation?navigator.geolocation.getCurrentPosition(p=>ok({lat:p.coords.latitude,lon:p.coords.longitude}),nein,{enableHighAccuracy:true,timeout:10000}):nein());
+const standort=()=>new Promise((ok,nein)=>navigator.geolocation?navigator.geolocation.getCurrentPosition(p=>ok({lat:p.coords.latitude,lon:p.coords.longitude,genau:p.coords.accuracy}),nein,{enableHighAccuracy:true,timeout:10000}):nein());
 async function inDerNaehe(){
   let p;try{p=await standort()}catch{throw new Error("Standort nicht verfügbar. Erlaube ihn im Browser oder tippe die Haltestelle ein.")}
   try{
@@ -1223,8 +1241,14 @@ $("nachIn").addEventListener("input",()=>st.ziel=null);
 $("standortBtn").onclick=async()=>{vonHinweis("Suche Standort …");$("vonInfo").replaceChildren(...punkte("Suche Standort"));
   let p;try{p=await standort()}catch{return vonHinweis("Dein Browser gibt den Standort hier nicht frei. Das passiert oft bei lokal geöffneten Dateien. Tippe die Haltestelle ein.",true)}
   setzeStart({src:"bvg",art:"adresse",name:"Mein Standort",lat:p.lat,lon:p.lon});
-  try{const d=await json(`${BVG}/locations/nearby?latitude=${p.lat}&longitude=${p.lon}&results=6&distance=1500&poi=false`,8000);
-    const l=d.filter(x=>x.type==="stop").slice(0,3);if(l.length&&st.start?.name==="Mein Standort")vonHinweis("In der Nähe: "+l.map(x=>`${kurz(x.name)} ${x.distance} m`).join(" · "))}catch{}};
+  const meins=()=>st.start?.name==="Mein Standort"&&st.start.lat===p.lat;
+  let adresse="",nah="";
+  const zeige=()=>{if(meins())vonHinweis([(adresse?"Erkannt: "+adresse:"Standort gefunden")+(p.genau?` (auf ca. ${Math.round(p.genau)} m)`:""),nah].filter(Boolean).join(" · "),p.genau>100)};
+  zeige();
+  await Promise.all([
+    json(`${TR}/v1/reverse-geocode?place=${p.lat},${p.lon}&type=ADDRESS`,8000).then(d=>{const a=d[0];if(a){adresse=[a.name,a.houseNumber].filter((t,k,l)=>t&&!(k&&l[0].endsWith(" "+t))).join(" ");zeige()}}).catch(()=>{}),
+    json(`${BVG}/locations/nearby?latitude=${p.lat}&longitude=${p.lon}&results=6&distance=1500&poi=false`,8000).then(d=>{const l=d.filter(x=>x.type==="stop").slice(0,3);if(l.length){nah="In der Nähe: "+l.map(x=>`${kurz(x.name)} ${x.distance} m`).join(", ");zeige()}}).catch(()=>{})]);
+};
 $("vonHeim").onclick=()=>setzeStart(undefined);
 $("nachWeg").onclick=()=>setzeZiel(null);
 $("orteBtn").onclick=oeffneOrte;
