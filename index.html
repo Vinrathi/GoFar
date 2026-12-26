@@ -53,6 +53,7 @@ select{background:var(--weich);border:0;border-radius:6px;padding:3px 6px}
 .vorschlaege button{display:block;width:100%;text-align:left;padding:10px 12px;border-bottom:1px solid var(--linie)}
 .vorschlaege small{display:block;color:var(--leise)}
 main{padding-top:12px}
+.stoerung{margin:6px 0;padding:8px 10px;border-left:3px solid #ffb347;border-radius:8px;background:rgba(255,179,71,.12);font-size:.85rem;line-height:1.35}
 .netz{position:fixed;z-index:99;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);padding:8px 18px;border-radius:99px;background:var(--rot);color:#0d0e12;font-weight:700;pointer-events:none}.netz[hidden]{display:none}
 .meldung{padding:20px 6px;color:var(--leise)}.meldung.fehler{color:var(--rot);font-weight:600}
 details.fahrt{background:var(--flaeche);border-radius:18px;margin-bottom:8px}
@@ -331,7 +332,7 @@ const MITTEL=[["suburban","S"],["subway","U"],["tram","Tram"],["bus","Bus"],["re
 /* ---------- Speicher ---------- */
 const lies=(k,d)=>{try{return JSON.parse(localStorage.getItem("lf_"+k))??d}catch{return d}};
 const merke=(k,v)=>{try{localStorage.setItem("lf_"+k,JSON.stringify(v))}catch{}};
-const VERSION="0.3 (26.12.2026)";   /* bei jeder Änderung hochzählen */
+const VERSION="0.4 (26.12.2026)";   /* bei jeder Änderung hochzählen */
 /* Zuhause und deine Bahnhöfe werden in den Einstellungen angelegt und bleiben auf diesem Gerät. Nie in den Code schreiben. */
 const HEIM={src:"bvg",art:"adresse",name:"",lat:0,lon:0,...lies("heim",{})};
 const BAHNHOEFE=lies("bhf",[]);
@@ -610,15 +611,27 @@ const zMeld=(t,f)=>zBox().replaceChildren(el("p",{class:"meldung"+(f?" fehler":"
 /* Alle Halte dieses Zugs */
 async function halte(zug){
   if(zug.src==="bvg"){
-    const d=await json(`${BVG}/trips/${encodeURIComponent(zug.tripId)}?stopovers=true&remarks=false`);
-    return d.trip.stopovers.filter(s=>!s.cancelled).map(s=>({ort:ausBVG(s.stop),name:s.stop.name,live:(s.departureDelay??s.arrivalDelay)!=null,
+    const d=await json(`${BVG}/trips/${encodeURIComponent(zug.tripId)}?stopovers=true&remarks=true&language=de`);
+    const alle=d.trip.stopovers.filter(s=>!s.cancelled).map(s=>({warn:warnungen(s.remarks),ort:ausBVG(s.stop),name:s.stop.name,live:(s.departureDelay??s.arrivalDelay)!=null,
       anPlan:Date.parse(s.plannedArrival||s.plannedDeparture),abPlan:Date.parse(s.plannedDeparture||s.plannedArrival),
       an:Date.parse(s.arrival||s.plannedArrival||s.departure||s.plannedDeparture),ab:Date.parse(s.departure||s.plannedDeparture||s.arrival),gleis:s.arrivalPlatform||s.departurePlatform}));
+    alle.warn=warnungen(d.trip.remarks);return alle;
   }
   const l=(await json(`${TR}/v5/trip?tripId=${encodeURIComponent(zug.tripId)}`)).legs[0];
-  return [l.from,...(l.intermediateStops||[]),l.to].filter(s=>!s.cancelled).map(s=>({ort:{src:"tr",art:"stop",id:s.stopId,name:s.name,lat:s.lat,lon:s.lon},name:s.name,live:!!l.realTime,
+  const alle=[l.from,...(l.intermediateStops||[]),l.to].filter(s=>!s.cancelled).map(s=>({warn:meldungsTexte(s.alerts),ort:{src:"tr",art:"stop",id:s.stopId,name:s.name,lat:s.lat,lon:s.lon},name:s.name,live:!!l.realTime,
     anPlan:Date.parse(s.scheduledArrival||s.scheduledDeparture||s.arrival),abPlan:Date.parse(s.scheduledDeparture||s.scheduledArrival||s.departure),
     an:Date.parse(s.arrival||s.departure),ab:Date.parse(s.departure||s.arrival),gleis:s.track}));
+  alle.warn=meldungsTexte(l.alerts);return alle;
+}
+/* Störungsmeldungen: nur Anzeige im Fahrtverlauf, ohne Einfluss auf die Suche */
+const klartext=t=>String(t||"").replace(/<[^>]*>/g," ").replace(/&nbsp;/g," ").replace(/&amp;/g,"&").replace(/\s+/g," ").trim();
+const warnungen=r=>(r||[]).filter(x=>x.type==="warning"||x.type==="status"&&x.code==="cancelled").map(x=>({text:klartext(x.text||x.summary),von:Date.parse(x.validFrom)||0,bis:Date.parse(x.validUntil)||0,produkte:x.products}));
+const meldungsTexte=a=>(a||[]).map(x=>({text:klartext([x.headerText,x.descriptionText].filter((t,i,l)=>t&&l.indexOf(t)===i).join(": "))}));
+function meldungen(zug,l){
+  if(!zug?.alle)return[];
+  const produkt=/^S\d/.test(l.linie)?"suburban":/^U\d/.test(l.linie)?"subway":null;
+  const alle=[...(zug.alle.warn||[]),...zug.alle.slice(zug.a,zug.z+1).flatMap(h=>h.warn||[])];
+  return [...new Set(alle.filter(w=>w.text&&!(w.von&&w.von>l.an)&&!(w.bis&&w.bis<l.ab)&&!(produkt&&w.produkte&&!w.produkte[produkt])).map(w=>w.text))];
 }
 function zeigeSitz(zug,alle){
   let pos="";
@@ -777,6 +790,7 @@ function zeichneDetail(){
       info(l.live?"":"Nur Fahrplanzeit, keine Echtzeit. ",position||""),
       zug?.fehlt?el("div",{class:"wo warn"},"Halt nicht im Zuglauf gefunden. Prüf, ob er ausfällt."):null,
       zug?.fehler?info("Halte gerade nicht abrufbar."):null,
+      ...meldungen(zug,l).map(t=>el("div",{class:"stoerung",role:"note"},"⚠︎ "+t)),
       n>0?el("button",{type:"button",class:"halteknopf","aria-expanded":String(offen),onclick:()=>{offen?detail.offen.delete(i):detail.offen.add(i);detail.auf=offen?null:i;zeichneDetail();detail.auf=null}},
         `${offen?"▾":"▸"} ${n} Halt${n>1?"e":""} · ${dauer(min(l.an-l.ab))}`):info(dauer(min(l.an-l.ab))),
       l.tripId?el("button",{type:"button",class:"kl sitz"+(Date.now()>l.ab-3*M&&Date.now()<l.an?" laeuft":""),onclick:()=>{const z=detail.ziel;nachZurueck=()=>imDiesemZug(l,z);history.back()}},"Ich sitze in diesem Zug"):null));
