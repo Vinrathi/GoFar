@@ -333,7 +333,7 @@ const MITTEL=[["suburban","S"],["subway","U"],["tram","Tram"],["bus","Bus"],["re
 /* ---------- Speicher ---------- */
 const lies=(k,d)=>{try{return JSON.parse(localStorage.getItem("lf_"+k))??d}catch{return d}};
 const merke=(k,v)=>{try{localStorage.setItem("lf_"+k,JSON.stringify(v))}catch{}};
-const VERSION="0.5 (26.12.2026)";   /* bei jeder Änderung hochzählen */
+const VERSION="0.6 (26.12.2026)";   /* bei jeder Änderung hochzählen */
 /* Zuhause und deine Bahnhöfe werden in den Einstellungen angelegt und bleiben auf diesem Gerät. Nie in den Code schreiben. */
 const HEIM={src:"bvg",art:"adresse",name:"",lat:0,lon:0,...lies("heim",{})};
 const BAHNHOEFE=lies("bhf",[]);
@@ -616,7 +616,7 @@ function karte(f,beste,daneben,laengste){
       :[el("div",{class:"zl gross2"},el("div",{class:"links"},el("span",{"data-los":f.los,"data-direkt":direkt?1:null},...losTeile(f.los,direkt)),...(ziel?[klein(" "+ziel[0]),ziel[1]]:[])),el("div",{},dauer(min(f.an-f.los)))),
       el("div",{class:"zl klein"},el("div",{},(Math.abs(f.los-Date.now())<432e5?"um "+hhmm(f.los):tagText(f.los)+", "+hhmm(f.los)),erste?.live?abw(erste.ab,erste.abPlan):null,hinweis),el("div",{},"an "+hhmm(f.an),z.at(-1)?.live?abw(z.at(-1).an,z.at(-1).anPlan):null))],
       streifen,
-      ...[z.some(l=>meldungen(null,l).length)?"⚠︎ Störung: "+[...new Set(z.filter(l=>meldungen(null,l).length).map(l=>l.linie))].join(", "):null,
+      ...[z.some(listenStoerung)?"⚠︎ Störung: "+[...new Set(z.filter(listenStoerung).map(l=>l.linie))].join(", "):null,
         wackelt(f,+E.puffer).length?ANSCHLUSS:null].filter(Boolean).map(t=>el("div",{class:"warnzeile"},t))));
 }
 
@@ -644,6 +644,11 @@ async function halte(zug){
 const klartext=t=>String(t||"").replace(/<[^>]*>/g," ").replace(/&nbsp;/g," ").replace(/&amp;/g,"&").replace(/\s+/g," ").trim();
 const warnungen=r=>(r||[]).filter(x=>x.type==="warning"||x.type==="status"&&x.code==="cancelled").map(x=>({text:klartext(x.text||x.summary),von:Date.parse(x.validFrom)||0,bis:Date.parse(x.validUntil)||0,produkte:x.products}));
 const meldungsTexte=a=>(a||[]).map(x=>({text:klartext([x.headerText,x.descriptionText].filter((t,i,l)=>t&&l.indexOf(t)===i).join(": "))}));
+/* Für die Ergebnisliste nur, was die Fahrt selbst betrifft (nach Stichworten); im Fahrtverlauf steht weiter alles */
+const nurAmBahnhof=/aufzug|(roll|fahr)treppe|fahrgastinformation|toilette|fahrkartenautomat|\bzugang\b|\bausgang\b|\beingang\b/i;
+const betrifftFahrt=/ausfall|ausfälle|ausgefallen|f(ä|a)ll(t|en)\b.{0,80}\baus\b|entf(ä|a)ll|ersatzverkehr|\bSEV\b|bauarbeit|baumaßnahme|unterbrochen|unterbrechung|gesperrt|sperrung|versp(ä|a)t|umleit|umgeleitet|pendelverkehr|taktabstand|unregelmäßig|eingeschränkt|kein(e|en)? (zugverkehr|halt)|h(a|ä)lte?n? (\S+ ){0,4}nicht\b|(signal|weichen|fahrzeug|betriebs)störung|(polizei|notarzt|feuerwehr)einsatz|beeinträchtig/i;
+const fahrtStoerung=t=>!nurAmBahnhof.test(t)&&betrifftFahrt.test(t);
+const listenStoerung=l=>meldungen(null,l).some(fahrtStoerung);
 function meldungen(zug,l){
   if(!zug?.alle)zug={alle:Object.assign([],{warn:l.warn}),a:0,z:-1};
   const produkt=/^S\d/.test(l.linie)?"suburban":/^U\d/.test(l.linie)?"subway":null;
