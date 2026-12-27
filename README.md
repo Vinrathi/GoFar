@@ -13,7 +13,7 @@ Eigene Fahrplanauskunft fürs Handy (Berlin/Brandenburg, deutschlandweit über E
 **Regel:** Keine Adressen, eigenen Orte oder Exportdateien ins Repo. Sie liegen nur auf dem Gerät (Einstellungen → Importieren/Exportieren).
 
 ## Funktionen
-Mehrere Startbahnhöfe gleichzeitig, Nextbike in der Route, „Ich sitze in diesem Zug“, Fahrtverlauf mit Karte, eigene Orte, Früher/Später.
+Mehrere Startbahnhöfe gleichzeitig, Nextbike in der Route, „Von dieser Linie aus weiter“, Fahrtverlauf mit Karte, eigene Orte, Früher/Später.
 
 ## Offen
 - [ ] GitHub Pages einschalten

@@ -349,7 +349,7 @@ const MITTEL=[["suburban","S"],["subway","U"],["tram","Tram"],["bus","Bus"],["re
 /* ---------- Speicher ---------- */
 const lies=(k,d)=>{try{return JSON.parse(localStorage.getItem("lf_"+k))??d}catch{return d}};
 const merke=(k,v)=>{try{localStorage.setItem("lf_"+k,JSON.stringify(v))}catch{}};
-const VERSION="0.10 (27.12.2026)";   /* bei jeder Änderung hochzählen */
+const VERSION="0.11 (27.12.2026)";   /* bei jeder Änderung hochzählen */
 /* Zuhause und deine Bahnhöfe werden in den Einstellungen angelegt und bleiben auf diesem Gerät. Nie in den Code schreiben. */
 const HEIM={src:"bvg",art:"adresse",name:"",lat:0,lon:0,...lies("heim",{})};
 const BAHNHOEFE=lies("bhf",[]);
@@ -836,7 +836,7 @@ function zeichneDetail(){
       ...meldungen(zug,l).map(t=>el("div",{class:"stoerung",role:"note"},"⚠︎ "+t)),
       n>0?el("button",{type:"button",class:"halteknopf","aria-expanded":String(offen),onclick:()=>{offen?detail.offen.delete(i):detail.offen.add(i);detail.auf=offen?null:i;zeichneDetail();detail.auf=null}},
         `${offen?"▾":"▸"} ${n} Halt${n>1?"e":""} · ${dauer(min(l.an-l.ab))}`):info(dauer(min(l.an-l.ab))),
-      l.tripId?el("button",{type:"button",class:"kl sitz"+(Date.now()>l.ab-3*M&&Date.now()<l.an?" laeuft":""),onclick:()=>{const z=detail.ziel;nachZurueck=()=>imDiesemZug(l,z);history.back()}},"Ich sitze in diesem Zug"):null));
+      l.tripId?el("button",{type:"button",class:"kl sitz"+(Date.now()>l.ab-3*M&&Date.now()<l.an?" laeuft":""),onclick:()=>{const z=detail.ziel;nachZurueck=()=>imDiesemZug(l,z);history.back()}},"Von dieser Linie aus weiter"):null));
     if(offen&&zug?.alle)for(const h of zug.alle.slice(zug.a+1,zug.z)){const p=punkt({an:h.an,ab:h.ab,plan:h.live?h.anPlan:null,farbe:c,zwischen:true},kurz(h.name));if(detail.auf===i)p.classList.add("neu");teile.push(p)}
     const unten=[titel(kurz(l.nach)),l.gleisAn?info("Gleis "+l.gleisAn):null];
     let weiter=false;
