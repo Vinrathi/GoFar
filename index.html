@@ -347,7 +347,7 @@ const MITTEL=[["suburban","S"],["subway","U"],["tram","Tram"],["bus","Bus"],["re
 /* ---------- Speicher ---------- */
 const lies=(k,d)=>{try{return JSON.parse(localStorage.getItem("lf_"+k))??d}catch{return d}};
 const merke=(k,v)=>{try{localStorage.setItem("lf_"+k,JSON.stringify(v))}catch{}};
-const VERSION="0.12 (27.12.2026)";   /* bei jeder Änderung hochzählen */
+const VERSION="0.13 (27.12.2026)";   /* bei jeder Änderung hochzählen */
 /* Zuhause und deine Bahnhöfe werden in den Einstellungen angelegt und bleiben auf diesem Gerät. Nie in den Code schreiben. */
 const HEIM={src:"bvg",art:"adresse",name:"",lat:0,lon:0,...lies("heim",{})};
 const BAHNHOEFE=lies("bhf",[]);
@@ -1149,7 +1149,7 @@ function grundKarte(x0,y0,b,h){
 const knapp=o=>{if(o.name===HEIM.name)return"Zuhause";const n=kurz(o.name).replace(/Hauptbahnhof/,"Hbf").replace(/^(S\+U|S|U) /,"").replace(/, .*$/,"").replace(/straße/g,"str.").replace(/Straße/g,"Str.");return n.length>18?n.slice(0,17)+"…":n};
 const haltNamen=l=>l.map(h=>knapp(h).replace(/…$/,"")).join(" · ");
 function chips(box,liste,aktiv,waehle){
-  box.replaceChildren(...liste.filter(x=>x.name!==aktiv).map(x=>el("button",{type:"button",onclick:()=>waehle(x.wert)},x.stern?el("i",{},"★"):null,x.name)));
+  box.replaceChildren(...liste.map(x=>el("button",{type:"button",onclick:()=>waehle(x.wert)},x.stern?el("i",{},"★"):null,x.name)));
 }
 function zeichneChips(){
   const eigene=ORTE.filter(o=>o.halte.length).map(o=>({name:o.name,stern:true,wert:alsZiel(o)}));
