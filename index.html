@@ -350,7 +350,7 @@ const MITTEL=[["suburban","S"],["subway","U"],["tram","Tram"],["bus","Bus"],["re
 /* ---------- Speicher ---------- */
 const lies=(k,d)=>{try{return JSON.parse(localStorage.getItem("lf_"+k))??d}catch{return d}};
 const merke=(k,v)=>{try{localStorage.setItem("lf_"+k,JSON.stringify(v))}catch{}};
-const VERSION="0.8 (26.12.2026)";   /* bei jeder Änderung hochzählen */
+const VERSION="0.9 (27.12.2026)";   /* bei jeder Änderung hochzählen */
 /* Zuhause und deine Bahnhöfe werden in den Einstellungen angelegt und bleiben auf diesem Gerät. Nie in den Code schreiben. */
 const HEIM={src:"bvg",art:"adresse",name:"",lat:0,lon:0,...lies("heim",{})};
 const BAHNHOEFE=lies("bhf",[]);
@@ -386,7 +386,8 @@ const hhmm=t=>new Date(t).toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-d
 const min=ms=>Math.round(ms/60000);
 const dauer=m=>m<60?m+" min":Math.floor(m/60)+"h"+(m%60?" "+m%60+" min":"");
 /* Abweichung vom Fahrplan: zu spät rot, zu früh grün */
-const abw=(ist,plan)=>{const v=plan?min(ist-plan):0;return v?el("small",{class:v>0?"spaet":"frueh"},(v>0?"+":"")+v):null};
+const abw=(ist,plan)=>{if(!plan)return null;const v=min(ist-plan);return el("small",{class:v>0?"spaet":"frueh"},(v<0?"":"+")+v)};
+const liveAn=l=>l?.liveAn??l?.live;   /* Echtzeit für die Ankunft */
 const iso=t=>new Date(t).toISOString();
 let bvgPause=0;                       /* antwortet die BVG-Quelle nicht, 90 s lang gleich die Ersatzquelle nehmen */
 async function json(url,ms=15000){
@@ -452,7 +453,7 @@ function bvgFahrt(j){
     von:l.origin.name||l.origin.address,halte:bvgHalte(l),vonPos:bvgPos(l.origin),nachPos:bvgPos(l.destination),nach:l.destination.name||l.destination.address,
     ab:Date.parse(l.departure||l.plannedDeparture),an:Date.parse(l.arrival||l.plannedArrival),
     abPlan:Date.parse(l.plannedDeparture||l.departure),anPlan:Date.parse(l.plannedArrival||l.arrival),gleisAb:l.departurePlatform,gleisAn:l.arrivalPlatform,
-    faellt:!!l.cancelled,src:"bvg",live:l.departureDelay!=null,meter:l.distance}))};
+    faellt:!!l.cancelled,src:"bvg",live:l.departureDelay!=null,liveAn:l.arrivalDelay!=null,meter:l.distance}))};
 }
 const TRART={SUBURBAN:"suburban",METRO:"suburban",SUBWAY:"subway",TRAM:"tram",BUS:"bus",COACH:"express",FERRY:"ferry",REGIONAL_RAIL:"regional",REGIONAL_FAST_RAIL:"regional",RAIL:"regional"};
 const TRMODI={suburban:["SUBURBAN"],subway:["SUBWAY"],tram:["TRAM"],bus:["BUS"],regional:["REGIONAL_RAIL"],express:["HIGHSPEED_RAIL","LONG_DISTANCE","NIGHT_RAIL","COACH"],ferry:["FERRY"]};
@@ -632,11 +633,11 @@ function karte(f,beste,daneben,laengste){
   return el("details",{class:"fahrt"+(beste?" beste":"")+(daneben&&jetzt?" verpasst":""),"data-k":k,"data-jetzt":jetzt?f.los:null},
     el("summary",{onclick:e=>{e.preventDefault();oeffne(f)}},
       ...f.sitzt?[el("div",{class:"zl gross2"},el("div",{class:"links"},el("span",{"data-raus":erste.an},...rausTeile(erste.an)),klein(" in "),knapp({name:erste.nach})),el("div",{},dauer(min(f.an-f.los)))),
-        el("div",{class:"zl klein"},el("div",{},"um "+hhmm(erste.an),erste.live?abw(erste.an,erste.anPlan):null),el("div",{},"an "+hhmm(f.an),z.at(-1).live?abw(z.at(-1).an,z.at(-1).anPlan):null))]
+        el("div",{class:"zl klein"},el("div",{},"um "+hhmm(erste.an),liveAn(erste)?abw(erste.an,erste.anPlan):null),el("div",{},"an "+hhmm(f.an),liveAn(z.at(-1))?abw(z.at(-1).an,z.at(-1).anPlan):null))]
       :[el("div",{class:"zl gross2"},el("div",{class:"links"},...fern?(ziel?[klein(ziel[0]==="zu "?"ab ":ziel[0]),ziel[1]]:[]):[el("span",{"data-los":f.los,"data-direkt":direkt?1:null},...losTeile(f.los,direkt)),...(ziel?[klein(" "+ziel[0]),ziel[1]]:[])]),el("div",{},dauer(min(f.an-f.los)))),
-      el("div",{class:"zl klein"},el("div",{},(Math.abs(f.los-Date.now())<432e5?"um "+hhmm(f.los):tagText(f.los)+", "+hhmm(f.los)),erste?.live?abw(erste.ab,erste.abPlan):null,hinweis),el("div",{},"an "+hhmm(f.an),z.at(-1)?.live?abw(z.at(-1).an,z.at(-1).anPlan):null))],
+      el("div",{class:"zl klein"},el("div",{},(Math.abs(f.los-Date.now())<432e5?"um "+hhmm(f.los):tagText(f.los)+", "+hhmm(f.los)),erste?.live?abw(erste.ab,erste.abPlan):null,hinweis),el("div",{},"an "+hhmm(f.an),liveAn(z.at(-1))?abw(z.at(-1).an,z.at(-1).anPlan):null))],
       streifen,
-      ...[z.some(listenStoerung)?"⚠︎ Störung: "+[...new Set(z.filter(listenStoerung).map(l=>l.linie))].join(", "):null,
+      ...[z.some(listenStoerung)?"⚠︎":null,
         wackelt(f,+E.puffer).length?ANSCHLUSS:null].filter(Boolean).map(t=>el("div",{class:"warnzeile"},t))));
 }
 
@@ -703,7 +704,7 @@ async function rate(still){
     const nimm=(halt,an,anPlan,rest,z)=>{
       const sitz={src:zug.src,tripId:zug.tripId,linie:zug.linie,art:zug.art,richtung:zug.richtung,sitzt:true,
         von:von.name,vonPos:von.ort,ab:von.ab,abPlan:von.abPlan,gleisAb:von.gleis,
-        nach:halt.name,nachPos:halt.ort,an,anPlan:anPlan||an,gleisAn:halt.gleis,live:halt.live};
+        nach:halt.name,nachPos:halt.ort,an,anPlan:anPlan||an,gleisAn:halt.gleis,live:von.live,liveAn:halt.live};
       const legs=[sitz,...rest],g={sitzt:true,legs,start:{...von.ort,name:von.name,geh:0},ziel:z,los:Date.now(),an:legs.at(-1).an+(z.geh||0)*M};
       kandidaten.push(...mitRad(g,von.ort,z,puffer).filter(x=>x.legs[0].sitzt));
     };
@@ -783,7 +784,7 @@ async function ladeZüge(){
       let z=alt?alt.z:naechst(l.nach,"an",l.an,a+1);
       if(a<0||z<0){d.züge.set(i,{fehlt:true});return}
       d.züge.set(i,{alle,a,z});
-      const h=alle[a],e=alle[z];l.ab=h.ab;l.abPlan=h.abPlan||l.abPlan;l.an=e.an;l.anPlan=e.anPlan;l.live=h.live||e.live;
+      const h=alle[a],e=alle[z];l.ab=h.ab;l.abPlan=h.abPlan||l.abPlan;l.an=e.an;l.anPlan=e.anPlan;l.live=h.live;l.liveAn=e.live;
       l.gleisAb=h.gleis||l.gleisAb;l.gleisAn=e.gleis||l.gleisAn;
     }catch{if(!d.züge.has(i))d.züge.set(i,{fehler:true})}
   }));
@@ -826,7 +827,7 @@ function zeichneDetail(){
       return;
     }
     const i=z.indexOf(l),zug=detail.züge.get(i),c=farbe(l.linie,l.art),offen=detail.offen.has(i),n=zug?.alle?zug.z-zug.a-1:0,position=zug?.alle?wo(zug):null;
-    teile.push(punkt({an:l.ab,plan:l.abPlan,farbe:c},titel(kurz(l.von)),
+    teile.push(punkt({an:l.ab,plan:l.live?l.abPlan:null,farbe:c},titel(kurz(l.von)),
       l.gleisAb?info("Gleis "+l.gleisAb):null,
       zeile(el("span",{class:"schild",style:faerbe(l.linie,l.art)},l.linie),(/Richtung/.test(l.richtung)?"":"Richtung ")+kurz(l.richtung)),
       info(l.live?"":"Nur Fahrplanzeit, keine Echtzeit. ",position||""),
@@ -837,14 +838,14 @@ function zeichneDetail(){
       n>0?el("button",{type:"button",class:"halteknopf","aria-expanded":String(offen),onclick:()=>{offen?detail.offen.delete(i):detail.offen.add(i);detail.auf=offen?null:i;zeichneDetail();detail.auf=null}},
         `${offen?"▾":"▸"} ${n} Halt${n>1?"e":""} · ${dauer(min(l.an-l.ab))}`):info(dauer(min(l.an-l.ab))),
       l.tripId?el("button",{type:"button",class:"kl sitz"+(Date.now()>l.ab-3*M&&Date.now()<l.an?" laeuft":""),onclick:()=>{const z=detail.ziel;nachZurueck=()=>imDiesemZug(l,z);history.back()}},"Ich sitze in diesem Zug"):null));
-    if(offen&&zug?.alle)for(const h of zug.alle.slice(zug.a+1,zug.z)){const p=punkt({an:h.an,ab:h.ab,plan:h.anPlan,farbe:c,zwischen:true},kurz(h.name));if(detail.auf===i)p.classList.add("neu");teile.push(p)}
+    if(offen&&zug?.alle)for(const h of zug.alle.slice(zug.a+1,zug.z)){const p=punkt({an:h.an,ab:h.ab,plan:h.live?h.anPlan:null,farbe:c,zwischen:true},kurz(h.name));if(detail.auf===i)p.classList.add("neu");teile.push(p)}
     const unten=[titel(kurz(l.nach)),l.gleisAn?info("Gleis "+l.gleisAn):null];
     let weiter=false;
     if(nx?.rad){weiter=true;unten.push(zeile(dauer(nx.rad.zu+(nx.rad.gv||0))+" zu Fuß zum Rad"))}
     else if(nx){const luft=min(nx.ab-l.an),fw=fussmin(li+1,f.legs.indexOf(nx));weiter=true;
       unten.push(el("div",{class:"zeile"+(luft<Math.max(fw,1)?" warn":"")},luft<0?"Anschluss wird knapp verpasst":`${dauer(luft)} Umsteigen`+(fw?`, davon ${dauer(fw)} zu Fuß`:"")))}
     else{const fw=fussmin(li+1,f.legs.length)+(f.ziel.geh||0);if(fw>0){weiter=true;unten.push(zeile(dauer(fw)+" zu Fuß"))}}
-    teile.push(punkt({an:l.an,plan:l.anPlan,fuss:weiter},...unten));
+    teile.push(punkt({an:l.an,plan:liveAn(l)?l.anPlan:null,fuss:weiter},...unten));
     if(!nx&&weiter)teile.push(punkt({an:f.an},titel(detail.nach)));
   });
   if(!erstes||erstes&&stuecke.at(-1).rad){
