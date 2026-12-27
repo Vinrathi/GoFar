@@ -156,11 +156,7 @@ h2{font-size:18px;margin:4px 4px 10px}
 .pkt.velo-pkt{width:30px;height:30px}.pkt.velo-pkt::before{width:15px;height:15px}.pkt.velo-pkt.wahl::before{width:22px;height:22px}
 #suche[hidden]{display:none}
 /* Nach der Suche: nur noch Von und Nach, Antippen klappt alles wieder auf */
-#suche.zu{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:8px;row-gap:6px;align-items:center}
 #suche.zu>.zeitblock,#suche.zu>#mittel,#suche.zu>.los,#suche.zu .lab,#suche.zu .mini,#suche.zu .chips,#suche.zu .knopf{display:none!important}
-#suche.zu>.ortblock{grid-column:1;margin:0;padding:0;background:none;border:0;box-shadow:none}
-#suche.zu .feld{margin:0}
-#suche.zu>.mitte{grid-column:2;grid-row:1/span 2;margin:0;height:auto}
 .quelle{right:auto;left:4px}
 .radinfo{padding:7px 12px;font-size:13px}.radinfo .sub{font-size:12px}
 #detail{padding-bottom:30px}
@@ -225,6 +221,8 @@ body.imorte header,body.imorte main,body.imorte nav{display:none}
 #suche .schnell button,.zugziel .schnell button{flex:0 0 auto;background:none;border:1px solid var(--linie);border-radius:99px;padding:2px 8px;font-size:11.5px;font-weight:500;color:var(--leise);white-space:nowrap;line-height:1.5}
 .schnell i{font-style:normal;font-size:9.5px;margin-right:3px;color:var(--akzent)}
 #suche .ortblock,.zugziel.ortblock{padding-top:10px;padding-bottom:9px}
+#suche>.los{display:block}
+#suche.zu .ortblock{padding:8px 8px 8px 10px}#suche.zu .ortblock input[type=text]{padding-right:64px;text-overflow:ellipsis}
 .zweier{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}
 #suche .zweier>.karte{margin:0;padding:9px 12px;min-width:0}
 .zweier .schalter{margin:0;padding:0}
@@ -349,7 +347,7 @@ const MITTEL=[["suburban","S"],["subway","U"],["tram","Tram"],["bus","Bus"],["re
 /* ---------- Speicher ---------- */
 const lies=(k,d)=>{try{return JSON.parse(localStorage.getItem("lf_"+k))??d}catch{return d}};
 const merke=(k,v)=>{try{localStorage.setItem("lf_"+k,JSON.stringify(v))}catch{}};
-const VERSION="0.11 (27.12.2026)";   /* bei jeder Änderung hochzählen */
+const VERSION="0.12 (27.12.2026)";   /* bei jeder Änderung hochzählen */
 /* Zuhause und deine Bahnhöfe werden in den Einstellungen angelegt und bleiben auf diesem Gerät. Nie in den Code schreiben. */
 const HEIM={src:"bvg",art:"adresse",name:"",lat:0,lon:0,...lies("heim",{})};
 const BAHNHOEFE=lies("bhf",[]);
@@ -1244,7 +1242,24 @@ function zeichneOrte(){
 
 function setzeModus(m){st.modus=m;document.querySelectorAll("[data-modus]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.modus===m));
   const w=$("wann");w.hidden=m==="jetzt";if(!w.value){const d=new Date(Date.now()-new Date().getTimezoneOffset()*60000);w.value=d.toISOString().slice(0,16)}}
-function klappe(zu){st.zu=zu;$("suche").classList.toggle("zu",zu)}
+/* Suche weich ein- und ausklappen: Nebensachen wachsen bzw. schrumpfen, die Karten passen ihren Rand an */
+let klappt=[];
+function klappe(zu,sofort){
+  st.zu=zu;const f=$("suche");
+  klappt.forEach(a=>{a.onfinish=null;a.cancel()});klappt=[];
+  if(sofort||f.hidden||matchMedia("(prefers-reduced-motion:reduce)").matches){f.classList.toggle("zu",zu);return Promise.resolve()}
+  const weg={height:"0px",minHeight:"0px",marginTop:"0px",marginBottom:"0px",paddingTop:"0px",paddingBottom:"0px",opacity:0,overflow:"hidden"};
+  const mass=e=>{const c=getComputedStyle(e);return{height:e.offsetHeight+"px",minHeight:"0px",marginTop:c.marginTop,marginBottom:c.marginBottom,paddingTop:c.paddingTop,paddingBottom:c.paddingBottom,opacity:1,overflow:"hidden"}};
+  const teile=[...f.querySelectorAll(":scope>.zeitblock,:scope>#mittel,:scope>.los,.lab,.mini,.chips:not(#mittel)")],karten=[...f.querySelectorAll(".ortblock")];
+  const rand=e=>{const c=getComputedStyle(e);return{paddingTop:c.paddingTop,paddingBottom:c.paddingBottom,paddingLeft:c.paddingLeft,paddingRight:c.paddingRight}};
+  const zeit={duration:280,easing:"cubic-bezier(.3,.7,.2,1)",fill:"both"};
+  f.classList.remove("zu");const gross=karten.map(rand),masse=teile.map(e=>e.offsetHeight?mass(e):null);
+  f.classList.add("zu");const klein=karten.map(rand);f.classList.toggle("zu",false);
+  karten.forEach((k,i)=>klappt.push(k.animate(zu?[gross[i],klein[i]]:[klein[i],gross[i]],zeit)));
+  teile.forEach((e,i)=>{if(masse[i])klappt.push(e.animate(zu?[masse[i],weg]:[weg,masse[i]],zeit))});
+  const laeuft=klappt;
+  return Promise.all(laeuft.map(a=>a.finished)).then(()=>{if(laeuft!==klappt)return;f.classList.toggle("zu",zu);laeuft.forEach(a=>a.cancel());klappt=[]},()=>{});
+}
 function zeigeTab(t){st.tab=t;const z=t==="zug";$("suche").hidden=z;$("imzug").hidden=!z;$("ergebnis").hidden=z;$("zugErgebnis").hidden=!z;
   }
 
@@ -1294,8 +1309,9 @@ $("suche").onsubmit=async e=>{e.preventDefault();
   document.activeElement?.blur();klappe(true);window.scrollTo(0,0);
   await suchen()};
 for(const id of ["vonIn","nachIn"])$(id).addEventListener("focus",e=>{
-  if(!st.zu)return;klappe(false);
-  const f=e.target;requestAnimationFrame(()=>{id==="vonIn"?window.scrollTo(0,0):(f.select(),f.scrollIntoView({block:"center"}))})});
+  if(!st.zu)return;const f=e.target;
+  klappe(false).then(()=>{if(document.activeElement===f)id==="vonIn"?window.scrollTo({top:0,behavior:"smooth"}):f.scrollIntoView({block:"center",behavior:"smooth"})});
+  if(id==="nachIn")f.select()});
 /* eingeklappt heißt Tauschen: gleich neu suchen */
 $("tausch").addEventListener("click",()=>{if(!st.zu)return;if(st.start===undefined||!st.ziel)klappe(false);$("suche").requestSubmit()});
 
@@ -1324,7 +1340,7 @@ async function stelleWiederHer(){
   if(!a)return;
   setzeModus(a.modus||"jetzt");if(a.wann)$("wann").value=a.wann;
   setzeStart(a.leer?undefined:a.start);setzeZiel(a.ziel||null);
-  if(a.q){st.q={...a.q,cache:new Map()};if(a.zu)klappe(true)}
+  if(a.q){st.q={...a.q,cache:new Map()};if(a.zu)klappe(true,true)}
   if(a.tab==="zug"&&a.aktiv){st.aktiv=a.aktiv;st.zugZiel=a.zugZiel;$("zielIn").value=zielName(a.zugZiel);zeigeTab("zug");zeichneChips()}
   if(a.detail){
     detail={...a.detail,zoom:{},offen:new Set(),züge:new Map()};
