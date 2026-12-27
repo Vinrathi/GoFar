@@ -154,10 +154,13 @@ h2{font-size:18px;margin:4px 4px 10px}
 .marke.heim{transform:translate(-50%,-160%)}
 .marke.ort{background:#2a4f9e;color:#fff}
 .pkt.velo-pkt{width:30px;height:30px}.pkt.velo-pkt::before{width:15px;height:15px}.pkt.velo-pkt.wahl::before{width:22px;height:22px}
-#kurzleiste{display:flex;align-items:center;gap:8px;padding:8px 10px 8px 14px}#kurzleiste[hidden],#suche[hidden]{display:none}
-#aufklappen{flex:1;min-width:0;text-align:left;display:flex;align-items:center;gap:10px;padding:0}
-#aufklappen span{flex:1;min-width:0}#aufklappen b,#aufklappen small{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-#aufklappen b{font-size:15px}#aufklappen small{font-size:12px;color:var(--leise)}#aufklappen em{font-style:normal;font-size:13px;font-weight:600;color:var(--akzent)}
+#suche[hidden]{display:none}
+/* Nach der Suche: nur noch Von und Nach, Antippen klappt alles wieder auf */
+#suche.zu{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:8px;row-gap:6px;align-items:center}
+#suche.zu>.zeitblock,#suche.zu>#mittel,#suche.zu>.los,#suche.zu .lab,#suche.zu .mini,#suche.zu .chips,#suche.zu .knopf{display:none!important}
+#suche.zu>.ortblock{grid-column:1;margin:0;padding:0;background:none;border:0;box-shadow:none}
+#suche.zu .feld{margin:0}
+#suche.zu>.mitte{grid-column:2;grid-row:1/span 2;margin:0;height:auto}
 .quelle{right:auto;left:4px}
 .radinfo{padding:7px 12px;font-size:13px}.radinfo .sub{font-size:12px}
 #detail{padding-bottom:30px}
@@ -279,7 +282,7 @@ button.sitz{display:block;margin-top:8px}button.sitz.laeuft{background:var(--akz
 @keyframes rein{from{opacity:0;transform:translateY(18px)}}
 @keyframes blende{from{opacity:0}}
 .neu{animation:rein .38s cubic-bezier(.2,.7,.3,1) backwards;animation-delay:calc(var(--i,0)*55ms)}
-#detail:not([hidden]),#orte:not([hidden]),#imzug:not([hidden]),#suche:not([hidden]),#kurzleiste:not([hidden]){animation:rein .3s cubic-bezier(.2,.7,.3,1) backwards}
+#detail:not([hidden]),#orte:not([hidden]),#imzug:not([hidden]),#suche:not([hidden]){animation:rein .3s cubic-bezier(.2,.7,.3,1) backwards}
 .meldung,.vorschlaege,#wann:not([hidden]){animation:blende .25s backwards}
 button{transition:transform .12s,background-color .2s,color .2s}button:active{transform:scale(.95)}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -292,10 +295,6 @@ button{transition:transform .12s,background-color .2s,color .2s}button:active{tr
   <span class="rechts"><time id="uhr"></time><button type="button" id="orteBtn" aria-label="Einstellungen" title="Einstellungen"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></span>
 </div></div>
 <header><div class="wrap">
-  <div class="karte" id="kurzleiste" hidden>
-    <button type="button" id="aufklappen" aria-label="Suche ändern"><span><b id="kurzWeg"></b><small id="kurzZeit"></small></span><em>Ändern</em></button>
-    <button type="button" class="rund" id="kurzTausch" aria-label="Richtung tauschen und suchen" title="Richtung tauschen">⇅</button>
-  </div>
   <button type="button" id="installieren" hidden>App installieren</button>
   <form id="suche" autocomplete="off">
     <div class="karte zeitblock">
@@ -350,7 +349,7 @@ const MITTEL=[["suburban","S"],["subway","U"],["tram","Tram"],["bus","Bus"],["re
 /* ---------- Speicher ---------- */
 const lies=(k,d)=>{try{return JSON.parse(localStorage.getItem("lf_"+k))??d}catch{return d}};
 const merke=(k,v)=>{try{localStorage.setItem("lf_"+k,JSON.stringify(v))}catch{}};
-const VERSION="0.9 (27.12.2026)";   /* bei jeder Änderung hochzählen */
+const VERSION="0.10 (27.12.2026)";   /* bei jeder Änderung hochzählen */
 /* Zuhause und deine Bahnhöfe werden in den Einstellungen angelegt und bleiben auf diesem Gerät. Nie in den Code schreiben. */
 const HEIM={src:"bvg",art:"adresse",name:"",lat:0,lon:0,...lies("heim",{})};
 const BAHNHOEFE=lies("bhf",[]);
@@ -1245,12 +1244,8 @@ function zeichneOrte(){
 
 function setzeModus(m){st.modus=m;document.querySelectorAll("[data-modus]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.modus===m));
   const w=$("wann");w.hidden=m==="jetzt";if(!w.value){const d=new Date(Date.now()-new Date().getTimezoneOffset()*60000);w.value=d.toISOString().slice(0,16)}}
-function klappe(zu){
-  st.zu=zu;const q=st.q,daheim=o=>o.name===HEIM.name?"Zuhause":kurz(o.name);
-  if(zu){$("kurzWeg").textContent=(q.start?daheim(q.start):"Zuhause")+" → "+daheim(q.ziel);
-    $("kurzZeit").textContent=q.modus==="jetzt"?"Ab jetzt":(q.modus==="ab"?"Ab ":"An ")+tagText(q.wann)+", "+hhmm(q.wann)}
-  $("suche").hidden=zu;$("kurzleiste").hidden=!zu}
-function zeigeTab(t){st.tab=t;const z=t==="zug";$("suche").hidden=z||!!st.zu;$("kurzleiste").hidden=z||!st.zu;$("imzug").hidden=!z;$("ergebnis").hidden=z;$("zugErgebnis").hidden=!z;
+function klappe(zu){st.zu=zu;$("suche").classList.toggle("zu",zu)}
+function zeigeTab(t){st.tab=t;const z=t==="zug";$("suche").hidden=z;$("imzug").hidden=!z;$("ergebnis").hidden=z;$("zugErgebnis").hidden=!z;
   }
 
 vorschlagen($("vonIn"),o=>{setzeStart(o);$("vonIn").blur()});
@@ -1298,8 +1293,11 @@ $("suche").onsubmit=async e=>{e.preventDefault();
   protokoll({art:"suche",von:vonText(),nach:st.ziel.name===HEIM.name?"Zuhause":st.ziel.name,modus:st.modus,zeit:st.modus==="jetzt"?null:$("wann").value});
   document.activeElement?.blur();klappe(true);window.scrollTo(0,0);
   await suchen()};
-$("aufklappen").onclick=()=>{klappe(false);window.scrollTo(0,0)};
-$("kurzTausch").onclick=()=>{$("tausch").onclick();$("suche").requestSubmit()};
+for(const id of ["vonIn","nachIn"])$(id).addEventListener("focus",e=>{
+  if(!st.zu)return;klappe(false);
+  const f=e.target;requestAnimationFrame(()=>{id==="vonIn"?window.scrollTo(0,0):(f.select(),f.scrollIntoView({block:"center"}))})});
+/* eingeklappt heißt Tauschen: gleich neu suchen */
+$("tausch").addEventListener("click",()=>{if(!st.zu)return;if(st.start===undefined||!st.ziel)klappe(false);$("suche").requestSubmit()});
 
 function ticke(){$("uhr").textContent=hhmm(Date.now());
   document.querySelectorAll("[data-los]").forEach(e=>e.replaceChildren(...losTeile(+e.dataset.los,!!e.dataset.direkt)));
@@ -1338,9 +1336,9 @@ async function stelleWiederHer(){
 stelleWiederHer();
 /* Zurück-Knopf der Kopfleiste: nur zeigen, wenn es etwas zum Zurückgehen gibt */
 {const k=$("leisteZurueck"),offen=()=>!$("detail").hidden||!$("orte").hidden||!$("imzug").hidden,
-  pruefe=()=>{const weg=!(offen()||!$("kurzleiste").hidden);if(k.hidden!==weg)k.hidden=weg};
+  pruefe=()=>{const weg=!(offen()||$("suche").classList.contains("zu"));if(k.hidden!==weg)k.hidden=weg};
   new MutationObserver(pruefe).observe(document.body,{subtree:true,attributes:true,attributeFilter:["hidden","class"]});pruefe();
-  k.onclick=()=>offen()?history.back():$("aufklappen").click()}
+  k.onclick=()=>{if(offen())return history.back();klappe(false);window.scrollTo(0,0)}}
 /* Installieren direkt aus der App, sobald Chrome es anbietet */
 let angebot=null;
 addEventListener("beforeinstallprompt",e=>{e.preventDefault();angebot=e;$("installieren").hidden=false});
