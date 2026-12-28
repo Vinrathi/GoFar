@@ -347,7 +347,7 @@ const MITTEL=[["suburban","S"],["subway","U"],["tram","Tram"],["bus","Bus"],["re
 /* ---------- Speicher ---------- */
 const lies=(k,d)=>{try{return JSON.parse(localStorage.getItem("lf_"+k))??d}catch{return d}};
 const merke=(k,v)=>{try{localStorage.setItem("lf_"+k,JSON.stringify(v))}catch{}};
-const VERSION="0.14 (28.12.2026)";   /* bei jeder Änderung hochzählen */
+const VERSION="0.15 (28.12.2026)";   /* bei jeder Änderung hochzählen */
 /* Zuhause und deine Bahnhöfe werden in den Einstellungen angelegt und bleiben auf diesem Gerät. Nie in den Code schreiben. */
 const HEIM={src:"bvg",art:"adresse",name:"",lat:0,lon:0,...lies("heim",{})};
 const BAHNHOEFE=lies("bhf",[]);
@@ -1249,6 +1249,7 @@ function setzeModus(m){st.modus=m;document.querySelectorAll("[data-modus]").forE
 let klappt=[];
 function klappe(zu,sofort){
   st.zu=zu;const f=$("suche");
+  if(!klappt.length&&zu===f.classList.contains("zu"))return Promise.resolve();   /* steht schon so: nicht noch einmal auf- und zuklappen */
   klappt.forEach(a=>{a.onfinish=null;a.cancel()});klappt=[];
   if(sofort||f.hidden||matchMedia("(prefers-reduced-motion:reduce)").matches){f.classList.toggle("zu",zu);return Promise.resolve()}
   const weg={height:"0px",minHeight:"0px",marginTop:"0px",marginBottom:"0px",paddingTop:"0px",paddingBottom:"0px",opacity:0,overflow:"hidden"};
