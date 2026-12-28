@@ -347,7 +347,7 @@ const MITTEL=[["suburban","S"],["subway","U"],["tram","Tram"],["bus","Bus"],["re
 /* ---------- Speicher ---------- */
 const lies=(k,d)=>{try{return JSON.parse(localStorage.getItem("lf_"+k))??d}catch{return d}};
 const merke=(k,v)=>{try{localStorage.setItem("lf_"+k,JSON.stringify(v))}catch{}};
-const VERSION="0.13 (27.12.2026)";   /* bei jeder Änderung hochzählen */
+const VERSION="0.14 (28.12.2026)";   /* bei jeder Änderung hochzählen */
 /* Zuhause und deine Bahnhöfe werden in den Einstellungen angelegt und bleiben auf diesem Gerät. Nie in den Code schreiben. */
 const HEIM={src:"bvg",art:"adresse",name:"",lat:0,lon:0,...lies("heim",{})};
 const BAHNHOEFE=lies("bhf",[]);
@@ -819,8 +819,11 @@ function zeichneDetail(){
         minikarte(r.von,o,s),
         el("div",{class:"radlinks"},link(`https://www.google.com/maps/dir/?api=1&destination=${o.lat},${o.lon}&travelmode=walking`,"Hinlaufen",true),o.url||o.eurl?link(o.url||o.eurl,"Ausleihen"):null,
           link(`https://www.google.com/maps/dir/?api=1&origin=${o.lat},${o.lon}&destination=${(r.ab||r.nach).lat},${(r.ab||r.nach).lon}&travelmode=bicycling`,"Radweg")),
-        zeile(el("span",{class:"schild",style:"background:var(--rad);color:#14100a"},"Rad"),`ca. ${dauer(r.fahrt)} · ${r.km.toFixed(1).replace(".",",")} km`),
-        r.danach||r.gz?info(`${r.danach?"Abstellen "+(r.ab.name?"an der Station "+r.ab.name:"am Rand der Rückgabezone")+", dann":"Abstellen, dann"} ${dauer(r.danach+(r.gz||0))} ${r.gz?"bis zum Gleis":"zu Fuß"}`):null));
+        zeile(el("span",{class:"schild",style:"background:var(--rad);color:#14100a"},"Rad"),`ca. ${dauer(r.fahrt)} · ${r.km.toFixed(1).replace(".",",")} km`)));
+      /* Abstellen und der Weg danach als eigener Punkt, gestrichelt wie jeder Fußweg */
+      if(r.danach||r.gz)teile.push(punkt({an:l.ab+(r.zu+(r.gv||0)+r.fahrt)*M,fuss:true},titel("Rad abstellen"),
+        r.danach?info(r.ab.name?"An der Station "+r.ab.name:"Am Rand der Rückgabezone"):null,
+        zeile(dauer((r.danach||0)+(r.gz||0))+(r.gz?" zu Fuß bis zum Gleis":" zu Fuß"))));
       return;
     }
     const i=z.indexOf(l),zug=detail.züge.get(i),c=farbe(l.linie,l.art),offen=detail.offen.has(i),n=zug?.alle?zug.z-zug.a-1:0,position=zug?.alle?wo(zug):null;
