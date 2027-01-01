@@ -347,7 +347,7 @@ const MITTEL=[["suburban","S"],["subway","U"],["tram","Tram"],["bus","Bus"],["re
 /* ---------- Speicher ---------- */
 const lies=(k,d)=>{try{return JSON.parse(localStorage.getItem("lf_"+k))??d}catch{return d}};
 const merke=(k,v)=>{try{localStorage.setItem("lf_"+k,JSON.stringify(v))}catch{}};
-const VERSION="0.15 (28.12.2026)";   /* bei jeder Änderung hochzählen */
+const VERSION="0.16 (01.01.2027)";   /* bei jeder Änderung hochzählen */
 /* Zuhause und deine Bahnhöfe werden in den Einstellungen angelegt und bleiben auf diesem Gerät. Nie in den Code schreiben. */
 const HEIM={src:"bvg",art:"adresse",name:"",lat:0,lon:0,...lies("heim",{})};
 const BAHNHOEFE=lies("bhf",[]);
